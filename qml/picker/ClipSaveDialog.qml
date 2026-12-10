@@ -94,7 +94,7 @@ Item {
             if (code !== 0) {
                 const message = code === 2 && root.image ? "Use the original image extension when saving"
                                                         : "Could not save the clip"
-                Quickshell.execDetached(["omarchy-notification-send", "Clipscape", message])
+                Quickshell.execDetached(["omarchy-notification-send", "Clipscape+", message])
             }
             root.finish()
         }

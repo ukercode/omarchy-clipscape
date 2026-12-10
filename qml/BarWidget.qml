@@ -51,9 +51,9 @@ BarWidget {
         return icon
     }
     readonly property string tooltip: {
-        if (!svc) return "Clipscape"
+        if (!svc) return "Clipscape+"
         const n = svc.count
-        return "Clipscape: " + n + (n === 1 ? " clip" : " clips") + (paused ? ", paused" : "") + " · Super+Ctrl+V"
+        return "Clipscape+: " + n + (n === 1 ? " clip" : " clips") + (paused ? ", paused" : "") + " · Super+Ctrl+V"
     }
 
     // panel / popped out window

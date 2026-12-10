@@ -295,7 +295,7 @@ Item {
         onExited: function(code) {
             // Exit code 3 means the app is no longer available.
             if (code !== 0 && code !== 3 && failureMessage)
-                Quickshell.execDetached(["omarchy-notification-send", "Clipscape", failureMessage])
+                Quickshell.execDetached(["omarchy-notification-send", "Clipscape+", failureMessage])
             Qt.callLater(root.runJobs)
         }
     }

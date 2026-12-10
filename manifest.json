@@ -1,11 +1,11 @@
 {
   "schemaVersion": 1,
   "id": "io.github.qempexe.clipscape",
-  "name": "Clipscape",
-  "version": "1.0.1",
+  "name": "Clipscape+",
+  "version": "1.1.0",
   "author": "qempexe",
   "license": "MIT",
-  "description": "Clipboard history for Omarchy that takes over Super+Ctrl+V: text, links, code, colors, files and pictures, searched as you type, with pins you can name, several clips pasted at once, edits and transforms, secrets hidden and forgotten, and a bar panel with every setting.",
+  "description": "An independent fork of Clipscape for Omarchy, with desktop image viewing, Omasnap editing, and Save As for image and text clips.",
   "kinds": [
     "service",
     "overlay",
@@ -18,7 +18,7 @@
     "barWidget": "qml/BarWidget.qml"
   },
   "barWidget": {
-    "displayName": "Clipscape",
+    "displayName": "Clipscape+",
     "category": "Productivity",
     "description": "Clipboard history with search, pins and previews",
     "aliases": [

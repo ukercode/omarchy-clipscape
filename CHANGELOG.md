@@ -1,8 +1,20 @@
 # Changelog
 
-All notable changes to Clipscape. The format follows
+All notable changes to Clipscape+ and the original Clipscape. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
 [Semantic Versioning](https://semver.org/).
+
+## [1.1.0] - 2026-12-10
+
+First Clipscape+ release, based on Clipscape 1.0.1 by qempexe.
+
+### Added
+
+- View image clips with the desktop's default image app, with Omaview as a fallback.
+- Edit image clips in Omasnap from the actions menu or with **Ctrl+E**. Image actions
+  are hidden when the required app is unavailable.
+- Save image and text clips from the actions menu or with **Ctrl+S**. Images keep
+  their original format, and text can be saved as plain text or Markdown.
 
 ## [1.0.1] - 2026-11-05
 
@@ -40,5 +52,6 @@ All notable changes to Clipscape. The format follows
   `clear` and `status`.
 - Tests: `node tests/test_model.js` and `python3 tests/test_helper.py`.
 
+[1.1.0]: https://github.com/ukercode/omarchy-clipscape/releases/tag/v1.1.0
 [1.0.1]: https://github.com/qempexe/omarchy-clipscape/compare/v1.0.0...v1.0.1
 [1.0.0]: https://github.com/qempexe/omarchy-clipscape/releases/tag/v1.0.0

@@ -5,13 +5,15 @@
   </picture>
 </p>
 
-<h1 align="center">Clipscape</h1>
+<h1 align="center">Clipscape+</h1>
 
 <p align="center">All you copy, one search away: clipboard history for <a href="https://omarchy.org">Omarchy</a>, on Super+Ctrl+V.</p>
 
-![Clipscape](preview.png)
+**Clipscape+** is an independent fork of [Clipscape by qempexe](https://github.com/qempexe/omarchy-clipscape), maintained by [ukercode](https://github.com/ukercode). It adds opening images in your desktop viewer, editing them in Omasnap, and saving image or text clips directly to a file. Text can be saved as `.txt` or `.md`; images keep their original format.
 
-Omarchy keeps a clipboard history on **Super+Ctrl+V**: a list you can search, then Enter puts a clip back. Clipscape takes over that key and that list, and keeps much more. Every text, link, piece of code, color, file and picture you copy is kept, and you find it by typing a few letters. Pin the clips you paste every day and give them a name, paste several at once, fix a clip before you paste it, or type it out where pasting is blocked. Passwords and tokens are hidden and forgotten. It all comes in your theme's colors, with a bar button and a panel where every setting lives.
+![Clipscape picker](preview.png)
+
+Omarchy keeps a clipboard history on **Super+Ctrl+V**: a list you can search, then Enter puts a clip back. Clipscape+ takes over that key and that list, and keeps much more. Every text, link, piece of code, color, file and picture you copy is kept, and you find it by typing a few letters. Pin the clips you paste every day and give them a name, paste several at once, fix a clip before you paste it, or type it out where pasting is blocked. Passwords and tokens are hidden and forgotten. It all comes in your theme's colors, with a bar button and a panel where every setting lives.
 
 ## Features
 
@@ -39,7 +41,7 @@ The pane beside the list shows the whole of the selected clip. **Ctrl+E** turns 
 
 For an image clip, **Ctrl+E** and **Edit in Omasnap** in the **Ctrl+K** menu open the image in Omasnap when it’s installed. **View** uses the desktop’s default app for that format (via PyGObject when installed), with Omaview as a fallback. If there’s no app for an action, the menu leaves it out. Opening an image leaves the clipboard alone; use **Ctrl+C** in Omasnap to copy the edited PNG.
 
-Use **Ctrl+S** or choose **Save image…** or **Save text…** from the actions menu to open Save As. Images keep their original format and bytes. Text is saved as UTF-8; choose **Plain text** for `.txt` (the default) or **Markdown** for `.md`. If the file already exists, Clipscape asks before replacing it. Saving leaves the clipboard alone.
+Use **Ctrl+S** or choose **Save image…** or **Save text…** from the actions menu to open Save As. Images keep their original format and bytes. Text is saved as UTF-8; choose **Plain text** for `.txt` (the default) or **Markdown** for `.md`. If the file already exists, Clipscape+ asks before replacing it. Saving leaves the clipboard alone.
 
 ### Actions, transforms and marking
 
@@ -50,11 +52,13 @@ Use **Ctrl+S** or choose **Save image…** or **Save text…** from the actions 
 ## Installation
 
 ```bash
-omarchy plugin add https://github.com/qempexe/omarchy-clipscape.git --enable --yes
+omarchy plugin add https://github.com/ukercode/omarchy-clipscape.git --enable --yes
 omarchy restart shell
 ```
 
-Clipscape stands in for Omarchy's own clipboard plugin, so **Super+Ctrl+V** and **Clipboard** in the Omarchy menu open it, with no keybinding to add. The bar button goes to the right of the bar; move it from the bar settings, or with `{ "id": "io.github.qempexe.clipscape" }` under `bar` → `layout` in `~/.config/omarchy/shell.json`.
+Clipscape+ stands in for Omarchy's own clipboard plugin, so **Super+Ctrl+V** and **Clipboard** in the Omarchy menu open it, with no keybinding to add. The bar button goes to the right of the bar; move it from the bar settings, or with `{ "id": "io.github.qempexe.clipscape" }` under `bar` → `layout` in `~/.config/omarchy/shell.json`.
+
+Clipscape+ uses the original Clipscape plugin ID and data folder, so settings and history carry over when switching from Clipscape. Install only one of the two. An install from the fork uses its `main` branch for Omarchy plugin updates.
 
 The first time it runs, it brings in the history Omarchy already kept, pictures too. Everything it needs comes with Omarchy: `wl-clipboard`, `wtype`, `python3` and `hyprctl`.
 
@@ -179,7 +183,7 @@ o.window({ tag = "clipscape-window" }, { size = { 520, 640 } })
 
 ## Contributing
 
-Bug reports and ideas are welcome as [issues](https://github.com/qempexe/omarchy-clipscape/issues). [CONTRIBUTING.md](CONTRIBUTING.md) explains how to add a setting, a filter or a transform, the rules and the tests. Everyone taking part is expected to follow the [code of conduct](CODE_OF_CONDUCT.md). What changed in each version is in the [changelog](CHANGELOG.md).
+[CONTRIBUTING.md](CONTRIBUTING.md) explains how to add a setting, a filter or a transform, the rules and the tests. Everyone taking part is expected to follow the [code of conduct](CODE_OF_CONDUCT.md). What changed in each version is in the [changelog](CHANGELOG.md).
 
 ### Source layout
 
@@ -225,4 +229,4 @@ Removing it gives Super+Ctrl+V back to Omarchy's own clipboard history, which ca
 - Thanks to the **Omarchy** project for the shell, its plugin system and the clipboard history Clipscape builds on, to **Hyprland**, and to **Quickshell** and **Qt** for the toolkit.
 - Thanks to everyone who tests it and reports issues.
 
-Clipscape is an independent community plugin. It is not affiliated with or endorsed by Omarchy.
+Clipscape+ is an independent community fork. It is not affiliated with or endorsed by Omarchy.

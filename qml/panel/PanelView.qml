@@ -68,7 +68,7 @@ Item {
                     Txt {
                         ui: view.ui
                         Layout.fillWidth: true
-                        text: "Clipscape"
+                        text: "Clipscape+"
                         font.pixelSize: ui.fs(13)
                         font.weight: Font.DemiBold
                         elide: Text.ElideRight

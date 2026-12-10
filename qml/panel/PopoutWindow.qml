@@ -1,14 +1,14 @@
 import QtQuick
 import Quickshell
 
-// panel as a normal window. title is "Clipscape" so you can add window rules
+// panel as a normal window. title is "Clipscape+" so you can add window rules
 FloatingWindow {
     id: win
 
     property var svc: null
     readonly property var ui: svc ? svc.ui : null
 
-    title: "Clipscape"
+    title: "Clipscape+"
     visible: false
     color: "transparent"
     implicitWidth: ui ? ui.cfgSafe.windowWidth : 600

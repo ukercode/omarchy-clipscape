@@ -51,7 +51,7 @@ Flickable {
             ui: root.ui
             Layout.alignment: Qt.AlignHCenter
             Layout.topMargin: ui.px(8)
-            text: "CLIPSCAPE"
+            text: "CLIPSCAPE+"
             font.pixelSize: ui.fs(19)
             font.weight: Font.DemiBold
             font.letterSpacing: 4
@@ -70,7 +70,7 @@ Flickable {
         Row {
             Layout.alignment: Qt.AlignHCenter
             Layout.topMargin: ui.px(12)
-            Txt { ui: root.ui; text: "made with "; opacity: 0.75; font.pixelSize: ui.fs(12) }
+            Txt { ui: root.ui; text: "Originally made with "; opacity: 0.75; font.pixelSize: ui.fs(12) }
             Text {   // the system font: the window's font draws the heart as an outline
                 textFormat: Text.PlainText
                 text: "♥"
@@ -79,6 +79,14 @@ Flickable {
                 anchors.verticalCenter: parent.verticalCenter
             }
             Txt { ui: root.ui; text: " by qempexe"; opacity: 0.75; font.pixelSize: ui.fs(12) }
+        }
+
+        Txt {
+            ui: root.ui
+            Layout.alignment: Qt.AlignHCenter
+            text: "Fork maintained by ukercode"
+            opacity: 0.75
+            font.pixelSize: ui.fs(12)
         }
 
         Rectangle {
@@ -96,7 +104,7 @@ Flickable {
                 id: moreText
                 ui: root.ui
                 anchors.centerIn: parent
-                text: "Check out my other plugins ↗"
+                text: "More plugins by qempexe ↗"
                 font.pixelSize: ui.fs(11)
             }
             MouseArea {
