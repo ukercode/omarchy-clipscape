@@ -14,6 +14,8 @@
       Prints image action availability as JSON.
   clipscape open-image ID edit|view
       Opens a stored image in Omasnap or the desktop image app without changing the clipboard.
+  clipscape save-file FILE_URL FORMAT [--image CACHE_PATH] [--replace 1]
+      Saves an image from the cache, or UTF-8 text from stdin, to a local file.
   clipscape gc
       Deletes pictures in the images folder that history.json no longer mentions.
   clipscape import
@@ -22,7 +24,8 @@
   clipscape secure
       Makes the state folder readable by you alone (0700, files 0600).
 
-Everything stays in ~/.local/state/omarchy-clipscape. No network, no shell.
+History and cached images stay in ~/.local/state/omarchy-clipscape.
+Exported files go to the chosen local destination. No network, no shell.
 """
 import hashlib
 import json
@@ -32,6 +35,7 @@ import shutil
 import stat
 import subprocess
 import sys
+import tempfile
 import time
 import urllib.parse
 
@@ -377,6 +381,67 @@ def open_image(clip_id, action):
     return 1 if viewer is not None and result == NO_IMAGE_APP else result
 
 
+def save_file(url, suffix, image_path, replace):
+    """Returns 4 if the final filename already exists and needs confirmation."""
+    try:
+        parsed = urllib.parse.urlsplit(url)
+        path = os.fsdecode(urllib.parse.unquote_to_bytes(parsed.path))
+        if (parsed.scheme != "file" or parsed.netloc not in ("", "localhost")
+                or not os.path.isabs(path) or path.endswith("/") or "\0" in path):
+            return 1
+        if image_path is not None:
+            if not image_path_ok(image_path):
+                return 1
+            suffix = os.path.splitext(image_path)[1][1:]
+        elif suffix not in ("txt", "md"):
+            return 2
+
+        ext = os.path.splitext(path)[1]
+        if not ext:
+            path += "." + suffix
+        elif image_path is not None:
+            aliases = {"jpg": (".jpg", ".jpeg"), "tiff": (".tiff", ".tif")}
+            if ext.lower() not in aliases.get(suffix, ("." + suffix,)):
+                return 2
+        state = os.path.realpath(STATE)
+        if os.path.commonpath([state, os.path.realpath(path)]) == state:
+            return 1
+
+        if image_path is not None:
+            with open(image_path, "rb") as source:
+                return write_export(path, source, replace)
+        return write_export(path, sys.stdin.buffer, replace)
+    except (OSError, ValueError):
+        return 1
+
+
+def write_export(path, source, replace):
+    if replace:
+        # Replace only after the complete export has been written.
+        with tempfile.NamedTemporaryFile(dir=os.path.dirname(path), prefix=".clipscape-",
+                                         delete=False) as out:
+            tmp = out.name
+            try:
+                shutil.copyfileobj(source, out)
+                out.close()
+                os.replace(tmp, path)
+            finally:
+                if os.path.lexists(tmp):
+                    os.unlink(tmp)
+    else:
+        try:
+            fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+        except FileExistsError:
+            return 4
+        try:
+            with os.fdopen(fd, "wb") as out:
+                shutil.copyfileobj(source, out)
+        except OSError:
+            os.unlink(path)
+            raise
+    return 0
+
+
 def copy(clip_id, keys, clear_after):
     if not valid_clip_id(clip_id):
         return 2
@@ -538,6 +603,8 @@ def main(argv):
         return open_image(pos[0], pos[1])
     if cmd == "image-apps":
         return image_apps()
+    if cmd == "save-file" and len(pos) == 2:
+        return save_file(pos[0], pos[1], flags.get("image"), flags.get("replace") == "1")
     if cmd == "gc":
         return gc()
     if cmd == "import":

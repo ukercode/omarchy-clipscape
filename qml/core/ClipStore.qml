@@ -251,8 +251,13 @@ Item {
     onPruneKeyChanged: Qt.callLater(prune)
 
     // pictures no clip uses any more are deleted a little later
+    property int pendingImageSaves: 0
     function gcSoon() { gcTimer.restart() }
-    Timer { id: gcTimer; interval: 4000; onTriggered: if (!root.saving) gcProc.running = true; else restart() }
+    Timer {
+        id: gcTimer
+        interval: 4000
+        onTriggered: if (!root.saving && root.pendingImageSaves === 0) gcProc.running = true; else restart()
+    }
     Process { id: gcProc; command: ["python3", root.helper, "gc"] }
 
     // ---- clipboard and image actions ------------------------------------------------

@@ -11,6 +11,7 @@ import tempfile
 import time
 import unittest
 import zlib
+from pathlib import Path
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 HELPER = os.path.join(ROOT, "bin", "clipscape")
@@ -305,6 +306,48 @@ class Helper(unittest.TestCase):
         self.assertEqual(self.run_helper("open-image", "../../x", "view").returncode, 2)
         self.assertEqual(self.run_helper("open-image", "text", "unknown").returncode, 2)
         self.assertEqual(os.listdir(self.clip), [])
+
+    def test_save_text_adds_the_selected_suffix_and_preserves_content(self):
+        folder = Path(self.home, "notes.v1")
+        folder.mkdir()
+        text = "Title # ör 📝\n\nlast line"
+        for suffix in ("txt", "md"):
+            target = folder / "note #1"
+            self.assertEqual(self.run_helper("save-file", target.as_uri(), suffix, stdin=text).returncode, 0)
+            self.assertEqual(target.with_suffix("." + suffix).read_bytes(), text.encode("utf-8"))
+        self.assertEqual(self.log(), "")
+
+    def test_save_text_requires_confirmation_for_the_final_filename(self):
+        target = Path(self.home, "note")
+        final = target.with_suffix(".txt")
+        final.write_text("original")
+        self.assertEqual(self.run_helper("save-file", target.as_uri(), "txt", stdin="new").returncode, 4)
+        self.assertEqual(final.read_text(), "original")
+        result = self.run_helper("save-file", target.as_uri(), "txt", "--replace", "1", stdin="new")
+        self.assertEqual(result.returncode, 0)
+        self.assertEqual(final.read_text(), "new")
+        self.assertEqual(list(final.parent.glob(".clipscape-*")), [])
+
+    def test_save_image_uses_the_cache_bytes_and_original_format(self):
+        self.history([])
+        image = Path(self.images, "a" * 64 + ".png")
+        image.write_bytes(png(4, 4))
+        target = Path(self.home, "capture")
+        self.assertEqual(self.run_helper("save-file", target.as_uri(), "png", "--image", str(image)).returncode, 0)
+        self.assertEqual(target.with_suffix(".png").read_bytes(), image.read_bytes())
+        self.assertEqual(self.run_helper("save-file", target.with_suffix(".jpg").as_uri(), "png",
+                                        "--image", str(image)).returncode, 2)
+        self.assertFalse(target.with_suffix(".jpg").exists())
+        self.assertNotEqual(self.run_helper("save-file", target.as_uri(), "png",
+                                           "--image", str(target.with_suffix(".png"))).returncode, 0)
+        self.assertEqual(self.log(), "")
+
+    def test_save_rejects_remote_urls_and_clipscape_state_destinations(self):
+        self.history([])
+        target = Path(self.state, "notes.txt")
+        for url in ("https://example.com/notes.txt", "file://elsewhere/notes.txt", target.as_uri()):
+            self.assertEqual(self.run_helper("save-file", url, "txt", stdin="text").returncode, 1)
+        self.assertFalse(target.exists())
 
     # ---- tidying -------------------------------------------------------------------------
     def test_gc_deletes_only_unused_pictures(self):

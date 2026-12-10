@@ -39,6 +39,8 @@ The pane beside the list shows the whole of the selected clip. **Ctrl+E** turns 
 
 For an image clip, **Ctrl+E** and **Edit in Omasnap** in the **Ctrl+K** menu open the image in Omasnap when it’s installed. **View** uses the desktop’s default app for that format (via PyGObject when installed), with Omaview as a fallback. If there’s no app for an action, the menu leaves it out. Opening an image leaves the clipboard alone; use **Ctrl+C** in Omasnap to copy the edited PNG.
 
+Use **Ctrl+S** or choose **Save image…** or **Save text…** from the actions menu to open Save As. Images keep their original format and bytes. Text is saved as UTF-8; choose **Plain text** for `.txt` (the default) or **Markdown** for `.md`. If the file already exists, Clipscape asks before replacing it. Saving leaves the clipboard alone.
+
 ### Actions, transforms and marking
 
 ![The actions menu, the transforms and two marked clips](screenshots/actions.png)
@@ -75,6 +77,7 @@ The first time it runs, it brings in the history Omarchy already kept, pictures 
 | Ctrl+↑ Ctrl+↓ | move a pinned clip up or down |
 | Ctrl+Space | mark; Enter then pastes all marked clips together |
 | Ctrl+E | edit text, then Ctrl+Enter keeps it or edit an image in Omasnap |
+| Ctrl+S | save the selected image or text to a file |
 | Ctrl+H | show or hide secrets |
 | Tab, Shift+Tab | next or previous filter |
 | Delete | delete the clip (or the marked ones) |

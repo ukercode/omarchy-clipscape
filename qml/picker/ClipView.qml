@@ -64,7 +64,7 @@ Item {
         selectedId = rows.length > 0 ? rows[0].id : ""
         list.positionViewAtBeginning()
     }
-    onActiveChanged: if (active) { reset(); Qt.callLater(() => view.forceActiveFocus()) }
+    onActiveChanged: if (active) { reset(); Qt.callLater(() => view.forceActiveFocus()) } else clipSaver.cancel()
     Timer { interval: 30000; repeat: true; running: view.active; onTriggered: view.now = Date.now() }
 
     // the newest copy is selected while nothing else was picked
@@ -171,6 +171,22 @@ Item {
         if (current.kind === "image") openImage("edit")
         else if (current.kind === "text" && !(current.secret && masked)) preview.startEdit()
     }
+    function canSave(clip) {
+        return clip && (clip.kind === "image" || (clip.kind === "text"
+            && Clips.kindOf(clip) !== "files" && !(clip.secret && masked)))
+    }
+
+    function saveSelected() {
+        if (canSave(current)) clipSaver.open(current)
+    }
+
+    ClipSaveDialog {
+        id: clipSaver
+        store: view.store
+        active: view.active
+        onFinished: if (view.active) view.forceActiveFocus()
+    }
+
     function saveEdit(text) {
         const id = store.addText(text)
         if (id !== "") { selectedId = id; store.use(id, "copy") }
@@ -227,6 +243,7 @@ Item {
             if (store.imageApps.edit) out.push({ key: "edit", label: "Edit in Omasnap", keys: "Ctrl+E" })
             if (store.imageApps.view.includes(c.mime)) out.push({ key: "view", label: "View", keys: "" })
         }
+        if (canSave(c)) out.push({ key: "save", label: c.kind === "image" ? "Save image…" : "Save text…", keys: "Ctrl+S" })
         if (k === "link") out.push({ key: "open", label: "Open the link", keys: "Alt+Enter" })
         if (k === "files") out.push({ key: "open", label: "Show the folder", keys: "Alt+Enter" })
         if (c.secret) out.push({ key: "reveal", label: masked ? "Show secrets" : "Hide secrets", keys: "Ctrl+H" })
@@ -256,6 +273,7 @@ Item {
         else if (key === "mark" && current) toggleMark(current.id)
         else if (key === "edit") startEdit()
         else if (key === "view") openImage("view")
+        else if (key === "save") saveSelected()
         else if (key === "open") openSelected()
         else if (key === "reveal") revealed = !revealed
         else if (key === "delete") removeSelected()
@@ -265,7 +283,7 @@ Item {
     focus: true
     Keys.priority: Keys.BeforeItem
     Keys.onPressed: function(e) {
-        if (preview.editing || renaming) return
+        if (preview.editing || renaming || clipSaver.busy) return
         const ctrl = (e.modifiers & Qt.ControlModifier) !== 0
         const shift = (e.modifiers & Qt.ShiftModifier) !== 0
         const alt = (e.modifiers & Qt.AltModifier) !== 0
@@ -311,6 +329,7 @@ Item {
         else if (ctrl && k === Qt.Key_Space) { if (current) toggleMark(current.id) }
         else if (ctrl && k === Qt.Key_P) togglePin()
         else if (ctrl && k === Qt.Key_E) startEdit()
+        else if (ctrl && k === Qt.Key_S) saveSelected()
         else if (ctrl && k === Qt.Key_R) startRename()
         else if (ctrl && k === Qt.Key_T) use("type")
         else if (ctrl && k === Qt.Key_H) revealed = !revealed
@@ -597,7 +616,7 @@ Item {
         anchors.centerIn: parent
         heading: view.current ? (view.transforms ? "Transform into a new clip" : Clips.title(view.current, view.masked)) : ""
         actions: view.menuActions
-        onChosen: function(key) { view.runAction(key); view.forceActiveFocus() }
+        onChosen: function(key) { view.runAction(key); if (!clipSaver.busy) view.forceActiveFocus() }
     }
 
     // the keys, at the bottom of the picker (the panel has them in its footer)
