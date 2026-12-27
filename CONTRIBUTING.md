@@ -55,6 +55,7 @@ bin/clipscape             the helper: capture, copy, gc, import, secure
 ```bash
 node tests/test_model.js
 python3 tests/test_helper.py -v
+bash tests/test_save_dialog.sh
 ```
 
 The first checks the kinds, the secrets, searching, keeping and forgetting, pins,
@@ -62,7 +63,8 @@ colors, transforms, the settings and the manifest. The second runs the helper ag
 fake `wl-paste`, `wl-copy`, `wtype` and `hyprctl` in a throwaway home folder: what is
 captured and what is refused, the folder's modes, copying and the paste keys, that only
 Clipscape's own pictures are copied, deleting unused pictures, and bringing in Omarchy's
-history.
+history. The third runs Quickshell offscreen, replaces the host window between
+save attempts, and checks cancellation, rejection and saving text to a temporary file.
 
 After installing a changed copy, run `omarchy restart shell`: the shell keeps the old
 QML loaded otherwise.

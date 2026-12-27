@@ -17,13 +17,23 @@ Item {
     readonly property string extension: image ? savedClip.path.split(".").pop() : ""
     signal finished()
 
+    property FileDialog saveAs: null
+
     function open(selected) {
-        if (busy) return
+        if (busy || !active || !root.Window.window) return
         savedClip = selected
         if (image) store.pendingImageSaves++
-        saveAs.selectedNameFilter.index = 0
-        saveAs.selectedFile = ""
+        // Qt's non-native dialog can retain a destroyed Quickshell window.
+        // Give each save its own dialog and a fixed parent window.
+        saveAs = dialogFactory.createObject(root, { parentWindow: root.Window.window })
+        if (!saveAs) { finish(); return }
         saveAs.open()
+    }
+
+    function releaseDialog() {
+        const dialog = saveAs
+        saveAs = null
+        dialog.destroy()
     }
 
     function finish() {
@@ -36,7 +46,7 @@ Item {
     Component.onDestruction: if (image && store) store.pendingImageSaves--
 
     function cancel() {
-        if (saveAs.visible) saveAs.reject()
+        if (saveAs) saveAs.reject()
         if (confirmReplace.visible) confirmReplace.reject()
     }
 
@@ -49,9 +59,7 @@ Item {
         writer.running = true
     }
 
-    FileDialog {
-        id: saveAs
-        parentWindow: root.Window.window
+    component SaveDialog: FileDialog {
         title: root.image ? "Save Image" : "Save Text"
         fileMode: FileDialog.SaveFile
         // The picker is a layer-shell overlay; keep the Qt dialog on that surface.
@@ -63,10 +71,16 @@ Item {
         onAccepted: {
             root.destination = String(selectedFile)
             root.format = root.image ? root.extension : (selectedNameFilter.index === 1 ? "md" : "txt")
+            root.releaseDialog()
             root.write(false)
         }
-        onRejected: root.finish()
+        onRejected: {
+            root.releaseDialog()
+            root.finish()
+        }
     }
+
+    Component { id: dialogFactory; SaveDialog {} }
 
     Dialog {
         id: confirmReplace
