@@ -4,6 +4,13 @@ All notable changes to Clipscape+ and the original Clipscape. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
 [Semantic Versioning](https://semver.org/).
 
+## 1.1.1 - 2026-12-27
+
+### Fixed
+
+- Create a fresh file dialog for each save to prevent a Quickshell crash when
+  saving a clip after reopening the picker.
+
 ## [1.1.0] - 2026-12-10
 
 First Clipscape+ release, based on Clipscape 1.0.1 by qempexe.

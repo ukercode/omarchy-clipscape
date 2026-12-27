@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "id": "io.github.qempexe.clipscape",
   "name": "Clipscape+",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "author": "qempexe",
   "license": "MIT",
   "description": "An independent fork of Clipscape for Omarchy, with desktop image viewing, Omasnap editing, and Save As for image and text clips.",
