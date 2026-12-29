@@ -4,6 +4,17 @@ All notable changes to Clipscape+ and the original Clipscape. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
 [Semantic Versioning](https://semver.org/).
 
+## 1.2.0 - 2026-12-29
+
+### Added
+
+- Print image and text clips from the actions menu or with **Ctrl+P**, with page
+  preview, printer selection, and PDF output through the standard print dialog.
+
+### Changed
+
+- Pin or unpin a clip with **Ctrl+Shift+P**.
+
 ## 1.1.1 - 2026-12-27
 
 ### Fixed

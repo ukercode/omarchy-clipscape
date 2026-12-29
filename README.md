@@ -43,6 +43,8 @@ For an image clip, **Ctrl+E** and **Edit in Omasnap** in the **Ctrl+K** menu ope
 
 Use **Ctrl+S** or choose **Save image…** or **Save text…** from the actions menu to open Save As. Images keep their original format and bytes. Text is saved as UTF-8; choose **Plain text** for `.txt` (the default) or **Markdown** for `.md`. If the file already exists, Clipscape+ asks before replacing it. Saving leaves the clipboard alone.
 
+Use **Ctrl+P** or choose **Print image…** or **Print text…** from the actions menu. Images are centered and fit to the page without stretching; text wraps and continues onto additional pages. Select **Print** in the preview to open the standard print dialog, where you can choose a printer or **Print to File (PDF)**. Closing the preview without printing sends nothing. The print actions require PySide6 with Qt Print Support (`pyside6` on Arch Linux) and are hidden when it’s unavailable. Printing leaves the clipboard alone.
+
 ### Actions, transforms and marking
 
 ![The actions menu, the transforms and two marked clips](screenshots/actions.png)
@@ -76,7 +78,8 @@ The first time it runs, it brings in the history Omarchy already kept, pictures 
 | Alt+Enter | open the link, or show the copied file's folder |
 | Ctrl+T | type it out |
 | Ctrl+K, right click | the actions menu (→ for transforms) |
-| Ctrl+P | pin or unpin |
+| Ctrl+P | preview the selected image or text for printing |
+| Ctrl+Shift+P | pin or unpin |
 | Ctrl+R | name a pinned clip |
 | Ctrl+↑ Ctrl+↓ | move a pinned clip up or down |
 | Ctrl+Space | mark; Enter then pastes all marked clips together |

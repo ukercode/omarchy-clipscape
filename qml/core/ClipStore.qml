@@ -120,6 +120,7 @@ Item {
         mkdir.running = true
         reap.running = true
         refreshImageApps()
+        printCheck.running = true
     }
     Process {
         id: mkdir
@@ -256,9 +257,48 @@ Item {
     Timer {
         id: gcTimer
         interval: 4000
-        onTriggered: if (!root.saving && root.pendingImageSaves === 0) gcProc.running = true; else restart()
+        onTriggered: if (!root.saving && root.pendingImageSaves === 0 && !printJob.imagePath) gcProc.running = true; else restart()
     }
     Process { id: gcProc; command: ["python3", root.helper, "gc"] }
+
+    // ---- printing ------------------------------------------------------------------
+    property bool printAvailable: false
+    Process {
+        id: printCheck
+        command: ["python3", "-B", root.helper, "print-available"]
+        onExited: function(code) { root.printAvailable = code === 0 }
+    }
+
+    function printClip(clip) {
+        if (!printAvailable || printJob.running) return false
+        const image = clip.kind === "image"
+        const args = ["python3", "-B", helper, "print-clip"]
+        if (image) args.push("--image", clip.path)
+        printJob.imagePath = image ? clip.path : ""
+        printJob.clipText = image ? "" : clip.text
+        printJob.command = args
+        printJob.stdinEnabled = !image
+        printJob.running = true
+        return true
+    }
+
+    Process {
+        id: printJob
+        property string imagePath: ""
+        property string clipText: ""
+        onStarted: if (stdinEnabled) {
+            write(clipText)
+            clipText = ""
+            stdinEnabled = false
+        }
+        onExited: function(code) {
+            imagePath = ""
+            clipText = ""
+            if (code === 3) root.printAvailable = false
+            else if (code !== 0)
+                Quickshell.execDetached(["omarchy-notification-send", "Clipscape+", "Could not print the clip"])
+        }
+    }
 
     // ---- clipboard and image actions ------------------------------------------------
     property var imageApps: ({ edit: false, view: [] })

@@ -56,6 +56,7 @@ bin/clipscape             the helper: capture, copy, gc, import, secure
 node tests/test_model.js
 python3 tests/test_helper.py -v
 bash tests/test_save_dialog.sh
+python3 -B tests/test_printing.py -v
 ```
 
 The first checks the kinds, the secrets, searching, keeping and forgetting, pins,
@@ -65,6 +66,8 @@ captured and what is refused, the folder's modes, copying and the paste keys, th
 Clipscape's own pictures are copied, deleting unused pictures, and bringing in Omarchy's
 history. The third runs Quickshell offscreen, replaces the host window between
 save attempts, and checks cancellation, rejection and saving text to a temporary file.
+The printing tests use Qt offscreen to verify PDF rendering and cancellation without
+sending a job to a printer. They are skipped if PySide6 print support is unavailable.
 
 After installing a changed copy, run `omarchy restart shell`: the shell keeps the old
 QML loaded otherwise.

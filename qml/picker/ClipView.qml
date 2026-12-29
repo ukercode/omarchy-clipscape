@@ -171,13 +171,17 @@ Item {
         if (current.kind === "image") openImage("edit")
         else if (current.kind === "text" && !(current.secret && masked)) preview.startEdit()
     }
-    function canSave(clip) {
+    function canExport(clip) {
         return clip && (clip.kind === "image" || (clip.kind === "text"
             && Clips.kindOf(clip) !== "files" && !(clip.secret && masked)))
     }
 
     function saveSelected() {
-        if (canSave(current)) clipSaver.open(current)
+        if (canExport(current)) clipSaver.open(current)
+    }
+
+    function printSelected() {
+        if (canExport(current) && store.printClip(current)) done()
     }
 
     ClipSaveDialog {
@@ -229,7 +233,7 @@ Item {
             { key: "copy", label: "Copy", keys: cfg.enterAction === "paste" ? "Shift+Enter" : "Enter" }
         ]
         if (c.kind === "text") out.push({ key: "type", label: "Type it out", keys: "Ctrl+T" })
-        out.push({ key: "pin", label: c.pinned ? "Unpin" : "Pin", keys: "Ctrl+P" })
+        out.push({ key: "pin", label: c.pinned ? "Unpin" : "Pin", keys: "Ctrl+Shift+P" })
         if (c.pinned) {
             out.push({ key: "rename", label: c.label ? "Rename" : "Give it a name", keys: "Ctrl+R" })
             out.push({ key: "up", label: "Move up", keys: "Ctrl+↑" }, { key: "down", label: "Move down", keys: "Ctrl+↓" })
@@ -243,7 +247,11 @@ Item {
             if (store.imageApps.edit) out.push({ key: "edit", label: "Edit in Omasnap", keys: "Ctrl+E" })
             if (store.imageApps.view.includes(c.mime)) out.push({ key: "view", label: "View", keys: "" })
         }
-        if (canSave(c)) out.push({ key: "save", label: c.kind === "image" ? "Save image…" : "Save text…", keys: "Ctrl+S" })
+        if (canExport(c)) {
+            out.push({ key: "save", label: c.kind === "image" ? "Save image…" : "Save text…", keys: "Ctrl+S" })
+            if (store.printAvailable)
+                out.push({ key: "print", label: c.kind === "image" ? "Print image…" : "Print text…", keys: "Ctrl+P" })
+        }
         if (k === "link") out.push({ key: "open", label: "Open the link", keys: "Alt+Enter" })
         if (k === "files") out.push({ key: "open", label: "Show the folder", keys: "Alt+Enter" })
         if (c.secret) out.push({ key: "reveal", label: masked ? "Show secrets" : "Hide secrets", keys: "Ctrl+H" })
@@ -274,6 +282,7 @@ Item {
         else if (key === "edit") startEdit()
         else if (key === "view") openImage("view")
         else if (key === "save") saveSelected()
+        else if (key === "print") printSelected()
         else if (key === "open") openSelected()
         else if (key === "reveal") revealed = !revealed
         else if (key === "delete") removeSelected()
@@ -327,7 +336,7 @@ Item {
         else if (k === Qt.Key_Delete) { if (shift) { if (store.clips.length > store.pinnedCount) confirmClear = true } else removeSelected() }
         else if (k === Qt.Key_Menu || (ctrl && k === Qt.Key_K)) openMenu()
         else if (ctrl && k === Qt.Key_Space) { if (current) toggleMark(current.id) }
-        else if (ctrl && k === Qt.Key_P) togglePin()
+        else if (ctrl && k === Qt.Key_P) { if (shift) togglePin(); else printSelected() }
         else if (ctrl && k === Qt.Key_E) startEdit()
         else if (ctrl && k === Qt.Key_S) saveSelected()
         else if (ctrl && k === Qt.Key_R) startRename()
@@ -622,7 +631,7 @@ Item {
     // the keys, at the bottom of the picker (the panel has them in its footer)
     readonly property string hints: preview.editing ? "Ctrl+Enter keep the edit · Esc cancel"
         : (cfg && cfg.enterAction === "paste" ? "Enter paste · Shift+Enter copy" : "Enter copy · Shift+Enter paste")
-          + " · Ctrl+K actions · Ctrl+P pin · Ctrl+Space mark · Tab filter · Del delete"
+          + " · Ctrl+K actions · Ctrl+Shift+P pin · Ctrl+Space mark · Tab filter · Del delete"
     readonly property string shortHints: preview.editing ? "Ctrl+Enter keep · Esc cancel"
-        : (cfg && cfg.enterAction === "paste" ? "Enter paste" : "Enter copy") + " · Ctrl+K actions · Ctrl+P pin · Tab filter"
+        : (cfg && cfg.enterAction === "paste" ? "Enter paste" : "Enter copy") + " · Ctrl+K actions · Ctrl+Shift+P pin · Tab filter"
 }
