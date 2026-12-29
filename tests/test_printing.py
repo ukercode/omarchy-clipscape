@@ -14,7 +14,7 @@ try:
     from PySide6.QtCore import QRectF, QTimer
     from PySide6.QtGui import QImage
     from PySide6.QtPrintSupport import QPrintDialog
-    from PySide6.QtWidgets import QToolBar
+    from PySide6.QtWidgets import QDialog, QPushButton
 except ImportError:
     clipscape_print = None
 
@@ -51,34 +51,58 @@ class Printing(unittest.TestCase):
         self.assertGreater(len(re.findall(rb"/Type /Page\b", pdf)), 1)
 
     def test_print_opens_standard_dialog_and_cancel_does_not_repaint(self):
-        preview_dialog = clipscape_print.QPrintPreviewDialog
+        preview_dialog = clipscape_print.PrintPreview
         events = []
 
         class CancelPreview(preview_dialog):
             def exec(self):
-                self.paintRequested.connect(lambda printer: events.append("paint"))
-
                 def try_print():
                     def reject_print():
                         modal = self.findChild(QPrintDialog)
                         if modal and modal.isVisible():
                             events.append("print dialog")
                             modal.reject()
-                        else:
-                            self.reject()
 
-                    action = next(action for toolbar in self.findChildren(QToolBar)
-                                  for action in toolbar.actions() if action.text() == "Print")
+                    buttons = {button.text().replace("&", ""): button
+                               for button in self.findChildren(QPushButton)}
+                    print_button = buttons.get("Print…")
+                    cancel_button = buttons.get("Cancel")
+                    if not (print_button and print_button.isVisible()
+                            and cancel_button and cancel_button.isVisible()):
+                        self.reject()
+                        return
+                    events.append("visible buttons")
                     QTimer.singleShot(0, reject_print)
-                    action.trigger()
-                    self.reject()
+                    print_button.click()
+                    if self.isVisible():
+                        events.append("back to preview")
+                        cancel_button.click()
 
+                self.pages.paintRequested.connect(lambda printer: events.append("paint"))
                 QTimer.singleShot(0, try_print)
                 return super().exec()
 
-        with patch.object(clipscape_print, "QPrintPreviewDialog", CancelPreview):
+        with patch.object(clipscape_print, "PrintPreview", CancelPreview):
             self.assertEqual(clipscape_print.preview("A preview to cancel", None), 0)
-        self.assertEqual(events, ["paint", "print dialog"])
+        self.assertEqual(events, ["paint", "visible buttons", "print dialog", "back to preview"])
+
+    def test_accepted_print_dialog_writes_pdf(self):
+        with tempfile.TemporaryDirectory() as directory:
+            output = Path(directory, "printed.pdf")
+            printer = clipscape_print.QPrinter()
+            document = clipscape_print.text_document("Print this clip")
+            preview = clipscape_print.PrintPreview(printer, document.print_)
+
+            class ChoosePdf(QPrintDialog):
+                def exec(self):
+                    printer.setOutputFormat(clipscape_print.QPrinter.PdfFormat)
+                    printer.setOutputFileName(str(output))
+                    return QDialog.DialogCode.Accepted
+
+            with patch.object(clipscape_print, "QPrintDialog", ChoosePdf):
+                preview.choose_printer()
+            self.assertEqual(preview.result(), QDialog.DialogCode.Accepted)
+            self.assertTrue(output.read_bytes().startswith(b"%PDF"))
 
 
 if __name__ == "__main__":

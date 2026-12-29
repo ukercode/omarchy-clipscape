@@ -1,8 +1,10 @@
 """Optional Qt printing support, run outside the Omarchy shell."""
 from PySide6.QtCore import QMarginsF, QRectF, Qt
-from PySide6.QtGui import QFont, QImageReader, QPainter, QTextDocument, QTextOption
-from PySide6.QtPrintSupport import QPrintPreviewDialog, QPrinter
-from PySide6.QtWidgets import QApplication
+from PySide6.QtGui import QFont, QImageReader, QPageLayout, QPainter, QTextDocument, QTextOption
+from PySide6.QtPrintSupport import QPrintDialog, QPrintPreviewWidget, QPrinter
+from PySide6.QtWidgets import (
+    QApplication, QComboBox, QDialog, QDialogButtonBox, QHBoxLayout, QLabel, QPushButton, QVBoxLayout,
+)
 
 
 def text_document(text):
@@ -29,6 +31,78 @@ def print_image(image, printer):
     page = printer.pageRect(QPrinter.DevicePixel)
     painter.drawImage(image_rect(image, page), image)
     return painter.end()
+
+
+class PrintPreview(QDialog):
+    def __init__(self, printer, paint):
+        super().__init__()
+        self.printer = printer
+        self.setWindowTitle("Clipscape+ — Print Preview")
+        self.resize(900, 800)
+
+        self.pages = QPrintPreviewWidget(printer)
+        self.pages.paintRequested.connect(paint)
+        self.pages.fitInView()
+
+        orientation = QComboBox()
+        orientation.addItem("Portrait", QPageLayout.Portrait)
+        orientation.addItem("Landscape", QPageLayout.Landscape)
+        orientation.setCurrentIndex(orientation.findData(printer.pageLayout().orientation()))
+        orientation.currentIndexChanged.connect(
+            lambda: self.pages.setOrientation(orientation.currentData()))
+
+        previous = QPushButton("Previous page")
+        page_number = QLabel()
+        following = QPushButton("Next page")
+        previous.clicked.connect(lambda: self.pages.setCurrentPage(self.pages.currentPage() - 1))
+        following.clicked.connect(lambda: self.pages.setCurrentPage(self.pages.currentPage() + 1))
+
+        def update_navigation():
+            current = self.pages.currentPage()
+            count = self.pages.pageCount()
+            page_number.setText(f"{current} / {count}")
+            previous.setEnabled(current > 1)
+            following.setEnabled(current < count)
+
+        self.pages.previewChanged.connect(update_navigation)
+        update_navigation()
+
+        zoom_out = QPushButton("−")
+        zoom_out.setAccessibleName("Zoom out")
+        zoom_out.clicked.connect(lambda: self.pages.zoomOut())
+        zoom_in = QPushButton("+")
+        zoom_in.setAccessibleName("Zoom in")
+        zoom_in.clicked.connect(lambda: self.pages.zoomIn())
+        fit = QPushButton("Fit page")
+        fit.clicked.connect(self.pages.fitInView)
+
+        toolbar = QHBoxLayout()
+        toolbar.addWidget(orientation)
+        toolbar.addWidget(zoom_out)
+        toolbar.addWidget(zoom_in)
+        toolbar.addWidget(fit)
+        toolbar.addStretch()
+        toolbar.addWidget(previous)
+        toolbar.addWidget(page_number)
+        toolbar.addWidget(following)
+
+        buttons = QDialogButtonBox(QDialogButtonBox.Cancel)
+        print_button = buttons.addButton("Print…", QDialogButtonBox.ActionRole)
+        print_button.clicked.connect(self.choose_printer)
+        buttons.rejected.connect(self.reject)
+
+        layout = QVBoxLayout(self)
+        layout.addLayout(toolbar)
+        layout.addWidget(self.pages, 1)
+        layout.addWidget(buttons)
+
+    def choose_printer(self):
+        print_dialog = QPrintDialog(self.printer, self)
+        print_dialog.setWindowTitle("Print — Choose Printer")
+        if print_dialog.exec() == QDialog.DialogCode.Accepted:
+            self.pages.print_()
+            self.accept()
+        print_dialog.deleteLater()
 
 
 def preview(text, image_path):
@@ -59,9 +133,5 @@ def preview(text, image_path):
             document.print_(target)
             failed = target.printerState() == QPrinter.Error
 
-    dialog = QPrintPreviewDialog(printer)
-    dialog.setWindowTitle("Clipscape+ — Print Preview")
-    dialog.paintRequested.connect(paint)
-    # Qt's Print button opens the printer dialog. Closing the preview prints nothing.
-    dialog.exec()
+    PrintPreview(printer, paint).exec()
     return 1 if failed else 0
