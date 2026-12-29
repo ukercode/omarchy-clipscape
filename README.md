@@ -31,7 +31,7 @@ Omarchy keeps a clipboard history on **Super+Ctrl+V**: a list you can search, th
 
 ![The picker](screenshots/picker.png)
 
-**Super+Ctrl+V** opens the picker, in the middle of the screen or at the mouse. Type to search, move with the arrows, and Enter pastes the selected clip into the window you were in. The first nine rows show **Alt+1** to **Alt+9**, which paste that row straight away. **Tab** steps through the filters: All, Pinned, Text, Links, Images, Files, Colors and Code.
+**Super+Ctrl+V** opens the picker, in the middle of the screen or at the mouse. Type to search, move through clips with **↑/↓**, and use Enter to paste the selected clip into the window you were in. The first nine rows show **Alt+1** to **Alt+9**, which paste that row straight away. **←/→** cycle through the visible filters, wrapping at either end. **Tab** and **Shift+Tab** still step through all filters.
 
 ### Previews
 
@@ -74,6 +74,7 @@ The first time it runs, it brings in the history Omarchy already kept, pictures 
 | --- | --- |
 | Type, Backspace, Ctrl+U | search, delete a letter, clear the search |
 | ↑ ↓, Page Up/Down, Home, End | move |
+| ← → | previous or next visible filter, wrapping at either end |
 | Enter | paste (or copy, see **Enter and click**) |
 | Shift+Enter | copy (or paste) |
 | Alt+1 … Alt+9 | paste that row |

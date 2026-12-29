@@ -103,8 +103,12 @@ Item {
         selectedId = rows.length > 0 ? rows[0].id : ""
         list.positionViewAtBeginning()
     }
-    function stepFilter(d) {
-        const keys = Clips.FILTER_KEYS
+    function filterVisible(key) {
+        return counts[key] > 0 || key === "all" || key === "pinned" || filter === key
+    }
+
+    function stepFilter(d, visibleOnly = false) {
+        const keys = visibleOnly ? Clips.FILTER_KEYS.filter(key => filterVisible(key)) : Clips.FILTER_KEYS
         setFilter(keys[(keys.indexOf(filter) + d + keys.length) % keys.length])
     }
 
@@ -323,6 +327,8 @@ Item {
         else if (k === Qt.Key_Down && ctrl) { if (current && current.pinned) store.movePin(current.id, 1) }
         else if (k === Qt.Key_Up) step(-1)
         else if (k === Qt.Key_Down) step(1)
+        else if (k === Qt.Key_Left && !ctrl && !shift && !alt) stepFilter(-1, true)
+        else if (k === Qt.Key_Right && !ctrl && !shift && !alt) stepFilter(1, true)
         else if (k === Qt.Key_PageUp) step(-8)
         else if (k === Qt.Key_PageDown) step(8)
         else if (k === Qt.Key_Home && (ctrl || query === "")) select(0)
@@ -451,7 +457,7 @@ Item {
                     delegate: Chip {
                         ui: view.ui
                         readonly property int n: view.counts[modelData.key] || 0
-                        visible: n > 0 || modelData.key === "all" || modelData.key === "pinned" || view.filter === modelData.key
+                         visible: view.filterVisible(modelData.key)
                         label: modelData.label + (n > 0 && modelData.key !== "all" ? "  " + n : "")
                         on: view.filter === modelData.key
                         onClicked: { view.setFilter(modelData.key); view.forceActiveFocus() }
@@ -631,7 +637,7 @@ Item {
     // the keys, at the bottom of the picker (the panel has them in its footer)
     readonly property string hints: preview.editing ? "Ctrl+Enter keep the edit · Esc cancel"
         : (cfg && cfg.enterAction === "paste" ? "Enter paste · Shift+Enter copy" : "Enter copy · Shift+Enter paste")
-          + " · Ctrl+K actions · Ctrl+Shift+P pin · Ctrl+Space mark · Tab filter · Del delete"
+          + " · Ctrl+K actions · Ctrl+Shift+P pin · Ctrl+Space mark · ←/→ filter · Del delete"
     readonly property string shortHints: preview.editing ? "Ctrl+Enter keep · Esc cancel"
-        : (cfg && cfg.enterAction === "paste" ? "Enter paste" : "Enter copy") + " · Ctrl+K actions · Ctrl+Shift+P pin · Tab filter"
+        : (cfg && cfg.enterAction === "paste" ? "Enter paste" : "Enter copy") + " · Ctrl+K actions · Ctrl+Shift+P pin · ←/→ filter"
 }
