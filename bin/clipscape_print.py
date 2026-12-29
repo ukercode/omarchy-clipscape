@@ -1,5 +1,5 @@
 """Optional Qt printing support, run outside the Omarchy shell."""
-from PySide6.QtCore import QMarginsF, QRectF, QSignalBlocker, Qt
+from PySide6.QtCore import QLocale, QMarginsF, QRectF, QSignalBlocker, Qt
 from PySide6.QtGui import QFont, QImageReader, QPageLayout, QPainter, QTextDocument, QTextOption
 from PySide6.QtPrintSupport import QPageSetupDialog, QPrintDialog, QPrintPreviewWidget, QPrinter
 from PySide6.QtWidgets import (
@@ -95,10 +95,29 @@ class PrintPreview(QDialog):
         print_button.clicked.connect(self.choose_printer)
         buttons.rejected.connect(self.reject)
 
+        self.paper_info = QLabel()
+        self.paper_info.setTextFormat(Qt.PlainText)
+        self.pages.previewChanged.connect(self.update_paper_info)
+        self.update_paper_info()
+        footer = QHBoxLayout()
+        footer.addWidget(self.paper_info)
+        footer.addStretch()
+        footer.addWidget(buttons)
+
         layout = QVBoxLayout(self)
         layout.addLayout(toolbar)
         layout.addWidget(self.pages, 1)
-        layout.addWidget(buttons)
+        layout.addLayout(footer)
+
+    def update_paper_info(self):
+        layout = self.printer.pageLayout()
+        locale = QLocale()
+        inches = locale.measurementSystem() == QLocale.ImperialUSSystem
+        paper = layout.fullRect(QPageLayout.Inch if inches else QPageLayout.Millimeter)
+        width = locale.toString(paper.width(), "g", 4)
+        height = locale.toString(paper.height(), "g", 4)
+        unit = "in" if inches else "mm"
+        self.paper_info.setText(f"{layout.pageSize().name()} · {width} × {height} {unit}")
 
     def fit_page(self):
         current = self.pages.currentPage()

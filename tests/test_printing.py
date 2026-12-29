@@ -14,7 +14,7 @@ try:
     from PySide6.QtCore import QRectF, QTimer
     from PySide6.QtGui import QImage, QPageLayout, QPageSize
     from PySide6.QtPrintSupport import QPageSetupDialog, QPrintDialog
-    from PySide6.QtWidgets import QDialog, QPushButton
+    from PySide6.QtWidgets import QComboBox, QDialog, QPushButton
 except ImportError:
     clipscape_print = None
 
@@ -160,6 +160,31 @@ class Printing(unittest.TestCase):
         preview.page_setup()
         self.assertEqual(len(layouts), 2)
         self.assertEqual(printer.pageLayout(), layouts[-1])
+
+    def test_paper_size_selected_in_qt_dialog_is_shown_in_preview(self):
+        printer = clipscape_print.QPrinter()
+        printer.setOutputFormat(clipscape_print.QPrinter.PdfFormat)
+        printer.setPageSize(QPageSize(QPageSize.Letter))
+        document = clipscape_print.text_document("Change the paper size")
+        preview = clipscape_print.PrintPreview(printer, document.print_)
+        self.addCleanup(preview.close)
+        preview.show()
+        self.assertIn("Letter", preview.paper_info.text())
+
+        def select_a5():
+            dialog = self.app.activeModalWidget()
+            combo = dialog.findChild(QComboBox, "pageSizeCombo")
+            index = combo.findText("A5") if combo is not None else -1
+            if index < 0:
+                dialog.reject()
+                return
+            combo.setCurrentIndex(index)
+            dialog.accept()
+
+        QTimer.singleShot(0, select_a5)
+        preview.page_setup()
+        self.assertEqual(printer.pageLayout().pageSize().id(), QPageSize.A5)
+        self.assertIn("A5", preview.paper_info.text())
 
 
 if __name__ == "__main__":
