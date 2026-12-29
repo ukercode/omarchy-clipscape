@@ -1,7 +1,7 @@
 """Optional Qt printing support, run outside the Omarchy shell."""
-from PySide6.QtCore import QLocale, QMarginsF, QRectF, QSignalBlocker, Qt
-from PySide6.QtGui import QFont, QImageReader, QPageLayout, QPainter, QTextDocument, QTextOption
-from PySide6.QtPrintSupport import QPageSetupDialog, QPrintDialog, QPrintPreviewWidget, QPrinter
+from PySide6.QtCore import QLocale, QMarginsF, QRectF, QSettings, QSignalBlocker, QSizeF, Qt
+from PySide6.QtGui import QFont, QImageReader, QPageLayout, QPageSize, QPainter, QTextDocument, QTextOption
+from PySide6.QtPrintSupport import QPageSetupDialog, QPrintDialog, QPrintPreviewWidget, QPrinter, QPrinterInfo
 from PySide6.QtWidgets import (
     QApplication, QComboBox, QDialog, QDialogButtonBox, QHBoxLayout, QLabel, QPushButton, QVBoxLayout,
 )
@@ -33,10 +33,42 @@ def print_image(image, printer):
     return painter.end()
 
 
+def page_units():
+    return (QPageLayout.Inch if QLocale().measurementSystem() == QLocale.ImperialUSSystem
+            else QPageLayout.Millimeter)
+
+
+def restore_saved_layout(printer, settings):
+    saved = settings.value("pageLayout")
+    if not isinstance(saved, dict):
+        return
+    try:
+        size = QSizeF(*saved["sizePoints"])
+        page_size = next(
+            (page for page in QPrinterInfo(printer).supportedPageSizes()
+             if page.key() == saved["key"] and page.size(QPageSize.Point) == size),
+            QPageSize(size, QPageSize.Point, saved["name"], QPageSize.ExactMatch),
+        )
+        orientation = QPageLayout.Orientation(saved["orientation"])
+        layout = printer.pageLayout()
+        layout.setUnits(QPageLayout.Point)
+        layout.setPageSize(page_size)
+        layout.setOrientation(orientation)
+        if page_size.isValid() and layout.setMargins(QMarginsF(*saved["marginsPoints"])):
+            layout.setUnits(page_units())
+            printer.setPageLayout(layout)
+    except (KeyError, TypeError, ValueError, OverflowError):
+        pass
+
+
 class PrintPreview(QDialog):
-    def __init__(self, printer, paint):
+    def __init__(self, printer, paint, settings=None):
         super().__init__()
         self.printer = printer
+        self.settings = settings
+        self.default_layout = printer.pageLayout()
+        if settings is not None:
+            restore_saved_layout(printer, settings)
         self.setWindowTitle("Clipscape+ — Print Preview")
         self.resize(900, 800)
 
@@ -48,15 +80,11 @@ class PrintPreview(QDialog):
         self.orientation.addItem("Portrait", QPageLayout.Portrait)
         self.orientation.addItem("Landscape", QPageLayout.Landscape)
         self.sync_orientation()
-        self.orientation.currentIndexChanged.connect(
-            lambda: self.pages.setOrientation(self.orientation.currentData()))
+        self.orientation.currentIndexChanged.connect(self.change_orientation)
 
         previous = QPushButton("Previous page")
         page_number = QLabel()
         following = QPushButton("Next page")
-        previous.clicked.connect(lambda: self.pages.setCurrentPage(self.pages.currentPage() - 1))
-        following.clicked.connect(lambda: self.pages.setCurrentPage(self.pages.currentPage() + 1))
-
         def update_navigation():
             current = self.pages.currentPage()
             count = self.pages.pageCount()
@@ -64,6 +92,13 @@ class PrintPreview(QDialog):
             previous.setEnabled(current > 1)
             following.setEnabled(current < count)
 
+        def step_page(offset):
+            self.pages.setCurrentPage(self.pages.currentPage() + offset)
+            # Qt does not always emit previewChanged for a programmatic page jump.
+            update_navigation()
+
+        previous.clicked.connect(lambda: step_page(-1))
+        following.clicked.connect(lambda: step_page(1))
         self.pages.previewChanged.connect(update_navigation)
         update_navigation()
 
@@ -101,6 +136,9 @@ class PrintPreview(QDialog):
         self.update_paper_info()
         footer = QHBoxLayout()
         footer.addWidget(self.paper_info)
+        restore = QPushButton("Restore defaults")
+        restore.clicked.connect(self.restore_defaults)
+        footer.addWidget(restore)
         footer.addStretch()
         footer.addWidget(buttons)
 
@@ -112,11 +150,11 @@ class PrintPreview(QDialog):
     def update_paper_info(self):
         layout = self.printer.pageLayout()
         locale = QLocale()
-        inches = locale.measurementSystem() == QLocale.ImperialUSSystem
-        paper = layout.fullRect(QPageLayout.Inch if inches else QPageLayout.Millimeter)
+        units = page_units()
+        paper = layout.fullRect(units)
         width = locale.toString(paper.width(), "g", 4)
         height = locale.toString(paper.height(), "g", 4)
-        unit = "in" if inches else "mm"
+        unit = "in" if units == QPageLayout.Inch else "mm"
         self.paper_info.setText(f"{layout.pageSize().name()} · {width} × {height} {unit}")
 
     def fit_page(self):
@@ -133,9 +171,38 @@ class PrintPreview(QDialog):
             self.orientation.setCurrentIndex(
                 self.orientation.findData(self.printer.pageLayout().orientation()))
 
+    def save_layout(self):
+        if self.settings is None:
+            return
+        layout = self.printer.pageLayout()
+        page_size = layout.pageSize()
+        size = page_size.size(QPageSize.Point)
+        margins = layout.margins(QPageLayout.Point)
+        self.settings.setValue("pageLayout", {
+            "key": page_size.key(),
+            "name": page_size.name(),
+            "sizePoints": [size.width(), size.height()],
+            "orientation": layout.orientation().value,
+            "marginsPoints": [margins.left(), margins.top(), margins.right(), margins.bottom()],
+        })
+        self.settings.sync()
+
+    def change_orientation(self):
+        self.pages.setOrientation(self.orientation.currentData())
+        self.save_layout()
+
+    def restore_defaults(self):
+        self.printer.setPageLayout(self.default_layout)
+        if self.settings is not None:
+            self.settings.remove("pageLayout")
+            self.settings.sync()
+        self.sync_orientation()
+        self.pages.updatePreview()
+
     def page_setup(self):
         dialog = QPageSetupDialog(self.printer, self)
         if dialog.exec() == QDialog.DialogCode.Accepted:
+            self.save_layout()
             self.sync_orientation()
             self.pages.updatePreview()
         dialog.deleteLater()
@@ -149,11 +216,14 @@ class PrintPreview(QDialog):
         print_dialog.deleteLater()
 
 
-def preview(text, image_path):
+def preview(text, image_path, settings_path=None):
     app = QApplication.instance() or QApplication([])
     app.setApplicationName("Clipscape+")
     printer = QPrinter(QPrinter.HighResolution)
     printer.setPageMargins(QMarginsF(12, 12, 12, 12))
+    layout = printer.pageLayout()
+    layout.setUnits(page_units())
+    printer.setPageLayout(layout)
     printer.setDocName("Clipboard image" if image_path else "Clipboard text")
 
     if image_path:
@@ -177,5 +247,6 @@ def preview(text, image_path):
             document.print_(target)
             failed = target.printerState() == QPrinter.Error
 
-    PrintPreview(printer, paint).exec()
+    settings = QSettings(settings_path, QSettings.IniFormat) if settings_path else None
+    PrintPreview(printer, paint, settings).exec()
     return 1 if failed else 0

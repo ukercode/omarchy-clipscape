@@ -395,7 +395,7 @@ def print_clip(image_path, check_only=False):
     if image_path is not None and not image_path_ok(image_path):
         return 1
     text = "" if image_path else sys.stdin.buffer.read().decode("utf-8", "replace")
-    return preview(text, image_path)
+    return preview(text, image_path, os.path.join(STATE, "print-layout.ini"))
 
 
 def save_file(url, suffix, image_path, replace):

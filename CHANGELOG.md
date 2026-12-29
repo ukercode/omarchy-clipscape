@@ -10,6 +10,7 @@ All notable changes to Clipscape+ and the original Clipscape. The format follows
 
 - Print image and text clips from the actions menu or with **Ctrl+P**, with page
   preview, standard Qt Page Setup, printer selection, and PDF output.
+- Remember the selected paper size, orientation, and margins, with a **Restore defaults** button.
 
 ### Changed
 

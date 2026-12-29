@@ -45,6 +45,8 @@ Use **Ctrl+S** or choose **Save image…** or **Save text…** from the actions 
 
 Use **Ctrl+P** or choose **Print image…** or **Print text…** from the actions menu. Images are centered and fit to the page without stretching; text wraps and continues onto additional pages. In the preview, **Page Setup…** opens Qt’s standard dialog for paper size, orientation, and margins. The footer shows the current paper size and dimensions. **Fit page** resets the on-screen zoom without changing the print layout. Select **Print…** to choose a printer or **Print to File (PDF)** in the standard print dialog. Closing the preview without printing sends nothing. The print actions require PySide6 with Qt Print Support (`pyside6` on Arch Linux) and are hidden when it’s unavailable. Printing leaves the clipboard alone.
 
+Clipscape+ remembers the last paper size, orientation, and margins you applied. **Restore defaults** clears that saved layout and returns to the original layout for your default printer. Page dimensions default to inches on US English desktops.
+
 ### Actions, transforms and marking
 
 ![The actions menu, the transforms and two marked clips](screenshots/actions.png)

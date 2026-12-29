@@ -11,7 +11,7 @@ os.environ["QT_QPA_PLATFORM"] = "offscreen"
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "bin"))
 try:
     import clipscape_print
-    from PySide6.QtCore import QRectF, QTimer
+    from PySide6.QtCore import QLocale, QMarginsF, QRectF, QSettings, QTimer
     from PySide6.QtGui import QImage, QPageLayout, QPageSize
     from PySide6.QtPrintSupport import QPageSetupDialog, QPrintDialog
     from PySide6.QtWidgets import QComboBox, QDialog, QPushButton
@@ -185,6 +185,69 @@ class Printing(unittest.TestCase):
         preview.page_setup()
         self.assertEqual(printer.pageLayout().pageSize().id(), QPageSize.A5)
         self.assertIn("A5", preview.paper_info.text())
+
+    def test_navigation_updates_both_buttons_after_page_jump(self):
+        printer = clipscape_print.QPrinter()
+        printer.setOutputFormat(clipscape_print.QPrinter.PdfFormat)
+        printer.setPageSize(QPageSize(QPageSize.Letter))
+        document = clipscape_print.text_document("\n".join(f"Line {n}" for n in range(1, 65)))
+        preview = clipscape_print.PrintPreview(printer, document.print_)
+        self.addCleanup(preview.close)
+        preview.show()
+        self.app.processEvents()
+        buttons = {button.text(): button for button in preview.findChildren(QPushButton)}
+        previous, following = buttons["Previous page"], buttons["Next page"]
+        self.assertEqual(preview.pages.pageCount(), 2)
+        self.assertFalse(previous.isEnabled())
+        self.assertTrue(following.isEnabled())
+        following.click()
+        self.assertEqual(preview.pages.currentPage(), 2)
+        self.assertTrue(previous.isEnabled())
+        self.assertFalse(following.isEnabled())
+        previous.click()
+        self.assertEqual(preview.pages.currentPage(), 1)
+        self.assertFalse(previous.isEnabled())
+        self.assertTrue(following.isEnabled())
+
+    def test_layout_is_saved_across_previews_and_restore_clears_it(self):
+        locale = QLocale()
+        QLocale.setDefault(QLocale("en_US"))
+        self.addCleanup(QLocale.setDefault, locale)
+        document = clipscape_print.text_document("Remember my page settings")
+
+        def make_printer():
+            printer = clipscape_print.QPrinter()
+            printer.setOutputFormat(clipscape_print.QPrinter.PdfFormat)
+            printer.setPageSize(QPageSize(QPageSize.Letter))
+            printer.setPageOrientation(QPageLayout.Portrait)
+            printer.setPageMargins(QMarginsF(12, 12, 12, 12), QPageLayout.Millimeter)
+            return printer
+
+        with tempfile.TemporaryDirectory() as directory:
+            path = str(Path(directory, "print-layout.ini"))
+            printer = make_printer()
+            preview = clipscape_print.PrintPreview(printer, document.print_, QSettings(path, QSettings.IniFormat))
+
+            class ChoosePage(QPageSetupDialog):
+                def exec(self):
+                    printer.setPageSize(QPageSize(QPageSize.Legal))
+                    printer.setPageOrientation(QPageLayout.Landscape)
+                    printer.setPageMargins(QMarginsF(0.5, 0.75, 1, 1.25), QPageLayout.Inch)
+                    return QDialog.DialogCode.Accepted
+
+            with patch.object(clipscape_print, "QPageSetupDialog", ChoosePage):
+                preview.page_setup()
+            expected = printer.pageLayout()
+            second_printer = make_printer()
+            second = clipscape_print.PrintPreview(second_printer, document.print_, QSettings(path, QSettings.IniFormat))
+            self.assertTrue(second_printer.pageLayout().isEquivalentTo(expected))
+            self.assertEqual(second_printer.pageLayout().units(), QPageLayout.Inch)
+            self.assertIn("14 × 8.5 in", second.paper_info.text())
+            restore = next(button for button in second.findChildren(QPushButton)
+                           if button.text() == "Restore defaults")
+            restore.click()
+            self.assertTrue(second_printer.pageLayout().isEquivalentTo(make_printer().pageLayout()))
+            self.assertFalse(QSettings(path, QSettings.IniFormat).contains("pageLayout"))
 
 
 if __name__ == "__main__":
