@@ -9,7 +9,7 @@
 
 <p align="center">All you copy, one search away: clipboard history for <a href="https://omarchy.org">Omarchy</a>, on Super+Ctrl+V.</p>
 
-**Clipscape+** is an independent fork of [Clipscape by qempexe](https://github.com/qempexe/omarchy-clipscape), maintained by [ukercode](https://github.com/ukercode). It adds opening images in your desktop viewer, editing them in Omasnap, and saving image or text clips directly to a file. Text can be saved as `.txt` or `.md`; images keep their original format.
+**Clipscape+** is an independent fork of [Clipscape by qempexe](https://github.com/qempexe/omarchy-clipscape), maintained by [ukercode](https://github.com/ukercode). Open a picture in your desktop viewer, or edit it in Omasnap and copy it back. Save pictures in their original format and text as `.txt` or `.md`. Print either with a page preview, save it as a PDF, or set up the paper once and have Clipscape+ remember it. Use **←/→** to go through the categories, wrapping from the end back to the start.
 
 ![Clipscape picker](preview.png)
 
