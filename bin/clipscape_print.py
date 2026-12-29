@@ -1,7 +1,7 @@
 """Optional Qt printing support, run outside the Omarchy shell."""
-from PySide6.QtCore import QMarginsF, QRectF, Qt
+from PySide6.QtCore import QMarginsF, QRectF, QSignalBlocker, Qt
 from PySide6.QtGui import QFont, QImageReader, QPageLayout, QPainter, QTextDocument, QTextOption
-from PySide6.QtPrintSupport import QPrintDialog, QPrintPreviewWidget, QPrinter
+from PySide6.QtPrintSupport import QPageSetupDialog, QPrintDialog, QPrintPreviewWidget, QPrinter
 from PySide6.QtWidgets import (
     QApplication, QComboBox, QDialog, QDialogButtonBox, QHBoxLayout, QLabel, QPushButton, QVBoxLayout,
 )
@@ -44,12 +44,12 @@ class PrintPreview(QDialog):
         self.pages.paintRequested.connect(paint)
         self.pages.fitInView()
 
-        orientation = QComboBox()
-        orientation.addItem("Portrait", QPageLayout.Portrait)
-        orientation.addItem("Landscape", QPageLayout.Landscape)
-        orientation.setCurrentIndex(orientation.findData(printer.pageLayout().orientation()))
-        orientation.currentIndexChanged.connect(
-            lambda: self.pages.setOrientation(orientation.currentData()))
+        self.orientation = QComboBox()
+        self.orientation.addItem("Portrait", QPageLayout.Portrait)
+        self.orientation.addItem("Landscape", QPageLayout.Landscape)
+        self.sync_orientation()
+        self.orientation.currentIndexChanged.connect(
+            lambda: self.pages.setOrientation(self.orientation.currentData()))
 
         previous = QPushButton("Previous page")
         page_number = QLabel()
@@ -74,10 +74,14 @@ class PrintPreview(QDialog):
         zoom_in.setAccessibleName("Zoom in")
         zoom_in.clicked.connect(lambda: self.pages.zoomIn())
         fit = QPushButton("Fit page")
-        fit.clicked.connect(self.pages.fitInView)
+        fit.clicked.connect(self.fit_page)
+
+        page_setup = QPushButton("Page Setup…")
+        page_setup.clicked.connect(self.page_setup)
 
         toolbar = QHBoxLayout()
-        toolbar.addWidget(orientation)
+        toolbar.addWidget(page_setup)
+        toolbar.addWidget(self.orientation)
         toolbar.addWidget(zoom_out)
         toolbar.addWidget(zoom_in)
         toolbar.addWidget(fit)
@@ -95,6 +99,27 @@ class PrintPreview(QDialog):
         layout.addLayout(toolbar)
         layout.addWidget(self.pages, 1)
         layout.addWidget(buttons)
+
+    def fit_page(self):
+        current = self.pages.currentPage()
+        # Qt skips fitting when the whole page is already visible, even at a
+        # reduced zoom. Fit to width first so Fit page can also enlarge it.
+        self.pages.fitToWidth()
+        self.pages.fitInView()
+        if self.pages.currentPage() != current:
+            self.pages.setCurrentPage(current)
+
+    def sync_orientation(self):
+        with QSignalBlocker(self.orientation):
+            self.orientation.setCurrentIndex(
+                self.orientation.findData(self.printer.pageLayout().orientation()))
+
+    def page_setup(self):
+        dialog = QPageSetupDialog(self.printer, self)
+        if dialog.exec() == QDialog.DialogCode.Accepted:
+            self.sync_orientation()
+            self.pages.updatePreview()
+        dialog.deleteLater()
 
     def choose_printer(self):
         print_dialog = QPrintDialog(self.printer, self)

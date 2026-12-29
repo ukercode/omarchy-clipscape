@@ -12,8 +12,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "bin"))
 try:
     import clipscape_print
     from PySide6.QtCore import QRectF, QTimer
-    from PySide6.QtGui import QImage
-    from PySide6.QtPrintSupport import QPrintDialog
+    from PySide6.QtGui import QImage, QPageLayout, QPageSize
+    from PySide6.QtPrintSupport import QPageSetupDialog, QPrintDialog
     from PySide6.QtWidgets import QDialog, QPushButton
 except ImportError:
     clipscape_print = None
@@ -103,6 +103,63 @@ class Printing(unittest.TestCase):
                 preview.choose_printer()
             self.assertEqual(preview.result(), QDialog.DialogCode.Accepted)
             self.assertTrue(output.read_bytes().startswith(b"%PDF"))
+
+    def test_fit_page_resets_zoom_in_both_directions(self):
+        printer = clipscape_print.QPrinter()
+        document = clipscape_print.text_document("Fit this page")
+        preview = clipscape_print.PrintPreview(printer, document.print_)
+        self.addCleanup(preview.close)
+        preview.show()
+        self.app.processEvents()
+        fit = next(button for button in preview.findChildren(QPushButton) if button.text() == "Fit page")
+        for orientation in (QPageLayout.Portrait, QPageLayout.Landscape):
+            preview.orientation.setCurrentIndex(preview.orientation.findData(orientation))
+            self.app.processEvents()
+            fit.click()
+            fitted = preview.pages.zoomFactor()
+            for multiplier in (0.5, 2):
+                with self.subTest(orientation=orientation, multiplier=multiplier):
+                    preview.pages.setZoomFactor(fitted * multiplier)
+                    self.app.processEvents()
+                    fit.click()
+                    self.app.processEvents()
+                    self.assertAlmostEqual(preview.pages.zoomFactor(), fitted, delta=fitted * 0.02)
+
+    def test_page_setup_updates_preview_only_when_accepted(self):
+        printer = clipscape_print.QPrinter()
+        printer.setOutputFormat(clipscape_print.QPrinter.PdfFormat)
+        printer.setPageSize(QPageSize(QPageSize.A4))
+        printer.setPageOrientation(QPageLayout.Portrait)
+        document = clipscape_print.text_document("Update this page")
+        preview = clipscape_print.PrintPreview(printer, document.print_)
+        self.addCleanup(preview.close)
+        layouts = []
+        preview.pages.paintRequested.connect(lambda target: layouts.append(target.pageLayout()))
+        preview.show()
+        self.assertEqual(len(layouts), 1)
+
+        class ChoosePage(QPageSetupDialog):
+            def exec(self):
+                printer.setPageSize(QPageSize(QPageSize.A5))
+                printer.setPageOrientation(QPageLayout.Landscape)
+                return QDialog.DialogCode.Accepted
+
+        with patch.object(clipscape_print, "QPageSetupDialog", ChoosePage):
+            preview.page_setup()
+        self.assertEqual(len(layouts), 2)
+        self.assertEqual(layouts[-1].pageSize().id(), QPageSize.A5)
+        self.assertEqual(layouts[-1].orientation(), QPageLayout.Landscape)
+        self.assertEqual(preview.orientation.currentData(), QPageLayout.Landscape)
+
+        def cancel_setup():
+            dialog = self.app.activeModalWidget()
+            if isinstance(dialog, QPageSetupDialog):
+                dialog.reject()
+
+        QTimer.singleShot(0, cancel_setup)
+        preview.page_setup()
+        self.assertEqual(len(layouts), 2)
+        self.assertEqual(printer.pageLayout(), layouts[-1])
 
 
 if __name__ == "__main__":
